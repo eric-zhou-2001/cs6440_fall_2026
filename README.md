@@ -21,3 +21,25 @@ python3 fhir_to_duckdb.py
 The script uses Python's standard library and writes standardized JSONL files
 to `standardized_all/`: `patients.jsonl`, `measurements.jsonl`,
 `conditions.jsonl`, and `medication_requests.jsonl`. 
+
+### Build the DuckDB database
+
+```bash
+pip install -r requirements.txt
+python3 build_duckdb.py
+```
+
+Loads `standardized_all/*.jsonl` into `diabetes.duckdb`, builds the derived
+tables the dashboard reads (`patient_summary`, `hba1c_enriched`,
+`condition_events`, `treatment_response`), and checks row counts and keys.
+Add `--validate-source all` to also re-read every FHIR bundle and compare
+counts per bundle (about 30 seconds), or `--validate-source 10` for a sample.
+
+### Run the dashboard
+
+```bash
+streamlit run app.py
+```
+
+If `diabetes.duckdb` is missing, the app builds it from `standardized_all/`
+on first launch.
