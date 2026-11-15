@@ -58,7 +58,13 @@ def process_bundle(file_path):
         print(f"Skipping {file_path.name}: no Patient resource")
         return None
 
-    for resource_type in ["Patient", "Observation", "Condition", "Encounter"]:
+    for resource_type in [
+        "Patient",
+        "Observation",
+        "Condition",
+        "Encounter",
+        "MedicationRequest",
+    ]:
         print(f"{resource_type}: {counts[resource_type]}")
 
     # map the observation codes to readable names
@@ -68,8 +74,9 @@ def process_bundle(file_path):
         "2345-7": "Glucose"  # serum or plasma
     }
 
-    # map patient references to patient IDs
+    # map patient and medication references to bundle resources
     patient_lookup = {}
+    medication_lookup = {}
 
     for entry in bundle.get("entry", []):
         resource = entry.get("resource", {})
@@ -81,6 +88,15 @@ def process_bundle(file_path):
                 patient_lookup[entry["fullUrl"]] = patient_id
 
             patient_lookup[f"Patient/{patient_id}"] = patient_id
+
+        elif resource.get("resourceType") == "Medication":
+            medication_id = resource.get("id")
+            if medication_id:
+                medication_lookup[f"Medication/{medication_id}"] = resource
+                medication_lookup[f"urn:uuid:{medication_id}"] = resource
+
+            if entry.get("fullUrl"):
+                medication_lookup[entry["fullUrl"]] = resource
 
     measurements = []
 
@@ -198,11 +214,67 @@ def process_bundle(file_path):
 
         conditions.append(condition_row)
 
+    # extract medication request
+    # reference https://hl7.org/fhir/medicationrequest.html
+    medication_requests = []
+
+    for resource in resources:
+        if resource.get("resourceType") != "MedicationRequest":
+            continue
+
+        patient_reference = resource.get("subject", {}).get("reference")
+        patient_id = patient_lookup.get(patient_reference)
+        if patient_id is None:
+            raise ValueError(
+                "Cannot resolve medication request patient reference: "
+                f"{patient_reference}"
+            )
+
+        medication_concept = resource.get("medicationCodeableConcept", {})
+        medication_reference = resource.get("medicationReference", {}).get("reference")
+        medication_resource = medication_lookup.get(medication_reference, {})
+        medication_code = medication_resource.get("code", {})
+        medication_codings = (
+            medication_concept.get("coding")
+            or medication_code.get("coding")
+            or []
+        )
+        medication_coding = medication_codings[0] if medication_codings else {}
+
+        dosage_instructions = resource.get("dosageInstruction", [])
+        dosage = dosage_instructions[0] if dosage_instructions else {}
+
+        medication_request_row = {
+            "patient_id": patient_id,
+            "medication_request_id": resource.get("id"),
+            "status": resource.get("status"),
+            "medication_text": (
+                medication_concept.get("text")
+                or medication_code.get("text")
+                or medication_coding.get("display")
+            ),
+            # For this project, use authoredOn as the medication start date.
+            "authored_on": resource.get("authoredOn"),
+            "dosage_text": dosage.get("text"),
+        }
+
+        medication_requests.append(medication_request_row)
+
     print(f"\nExtracted conditions: {len(conditions)}")
 
     if conditions:
         print("\nExample condition:")
         print(conditions[0])
+
+    medication_request_counts = Counter(
+        row["status"] for row in medication_requests
+    )
+    print(f"\nExtracted medication requests: {len(medication_requests)}")
+    print("Medication request counts by status:", dict(medication_request_counts))
+
+    if medication_requests:
+        print("\nExample medication request:")
+        print(medication_requests[0])
 
     #********************
     # Step 2 Standardization
@@ -268,6 +340,11 @@ def process_bundle(file_path):
     for condition in conditions:
         condition["onset_utc"] = to_utc(condition["onset_date"])
         condition["abatement_utc"] = to_utc(condition["abatement_date"])
+
+    for medication_request in medication_requests:
+        medication_request["authored_on_utc"] = to_utc(
+            medication_request["authored_on"]
+        )
         
     if measurements:
         print("\nFirst measurement timestamp:")
@@ -305,6 +382,7 @@ def process_bundle(file_path):
         "patients": patients,
         "measurements": measurements,
         "conditions": conditions,
+        "medication_requests": medication_requests,
     }
 
 output_folder = project_folder / "standardized_all"
@@ -320,12 +398,14 @@ with (
     (output_folder / "patients.jsonl").open("w", encoding="utf-8") as patient_file,
     (output_folder / "measurements.jsonl").open("w", encoding="utf-8") as measurement_file,
     (output_folder / "conditions.jsonl").open("w", encoding="utf-8") as condition_file,
+    (output_folder / "medication_requests.jsonl").open("w", encoding="utf-8") as medication_request_file,
 ):
 
     outputs = {
         "patients": patient_file,
         "measurements": measurement_file,
-        "conditions": condition_file
+        "conditions": condition_file,
+        "medication_requests": medication_request_file,
     }
 
     for file_path in all_files:
@@ -349,4 +429,5 @@ print(f"Bundles skipped: {skipped}")
 print(f"Patient rows: {totals['patients']}") 
 print(f"hbA1c and glucose rows: {totals['measurements']}") 
 print(f"Condition rows: {totals['conditions']}") 
+print(f"Medication request rows: {totals['medication_requests']}")
 
