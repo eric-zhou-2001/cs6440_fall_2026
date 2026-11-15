@@ -1,1 +1,4 @@
 .DS_Store
+diabetes.duckdb
+diabetes.duckdb.wal
+__pycache__/
