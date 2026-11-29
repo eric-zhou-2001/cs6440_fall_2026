@@ -234,8 +234,8 @@ def hba1c_explanation(row, h):
     value = last["value"]
     when = fmt_date(last["measured_at"])
     lines = [
-        "**What this test shows.** HbA1c reflects your average blood sugar over roughly the last 2 to 3 months. "
-        "Many adults with diabetes aim for under 7%, but your care team may set a different goal for you."
+        "**What this test shows.** [HbA1c](?view=about-diabetes) reflects your average blood sugar over roughly the last 2 to 3 months. "
+        "Many adults with [diabetes](?view=about-diabetes) aim for under 7%, but your care team may set a different goal for you."
     ]
     if value < 4:
         lines.append(
@@ -463,6 +463,32 @@ def about_diabetes_page():
         """
     )
 
+    left, right = st.columns(2)
+    with left:
+        st.subheader("What is Hemoglobin A1C (HbA1c)?")
+        st.markdown(
+            dedent(
+                """
+                Whereas blood glucose levels are important to best represent one's diabetes levels,
+                they often times don't provide a holistic, lengthy period of how one's glucose levels
+                have been over time, acting more as a snapshot rather than a full timeline view. Hemoglobin A1c 
+                (HbA1c) is a blood test that measures the blood glucose levels over the past 2 to 3 months, providing
+                a more stable metric to best represent how one's diabetes management is going ([Medline](https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/)).
+                """
+            )
+        )
+    with right:
+        st.subheader("What are some common medications for diabetes?")
+        st.markdown(
+            dedent("""
+            While there are many types of medications for diabetes, some of the most common ones include:
+            - **Metformin**
+            - **Sulfonylureas**
+            - **DPP-4 inhibitors**\n
+            For more information, please see: https://www.healthline.com/type-2-diabetes/medications/metformin
+            """)
+        )
+
     st.subheader("Main types")
     type1, type2, gestational = st.columns(3)
     with type1:
@@ -511,7 +537,9 @@ def about_diabetes_page():
     st.markdown("#### Sources")
     st.markdown(
         "- [CDC: Diabetes Basics](https://www.cdc.gov/diabetes/about/)\n"
-        "- [NIDDK: What Is Diabetes?](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/)"
+        "- [NIDDK: What Is Diabetes?](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/)\n"
+        "- [MedlinePlus: Hemoglobin A1c (HbA1c) Test](https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/)\n"
+        "- [Healthline](https://www.healthline.com/type-2-diabetes/medications/metformin)"
     )
 
 
@@ -830,6 +858,10 @@ def quality_page(tables):
 # ----------------------------------------------------------------------------
 
 def main():
+    if st.query_params.get("view") == "about-diabetes":
+        st.session_state["dashboard_view"] = "About diabetes"
+        del st.query_params["view"]
+
     tables = load_tables()
     summary = tables["summary"]
 
@@ -837,6 +869,7 @@ def main():
     page = st.sidebar.radio(
         "View",
         ["My dashboard", "About diabetes", "Cohort overview", "Treatment and complications", "Data quality"],
+        key="dashboard_view",
     )
 
     filtered = summary
