@@ -1,3 +1,5 @@
+from textwrap import dedent
+
 import duckdb
 import numpy as np
 import pandas as pd
@@ -440,9 +442,78 @@ def patient_page(tables):
     st.caption("Educational only, not medical advice. All data is synthetic (Synthea), so values are not clinically validated.")
 
 
-# ----------------------------------------------------------------------------
-# Cohort pages
-# ----------------------------------------------------------------------------
+# page for educational context about diabetes
+def about_diabetes_page():
+    st.title("What is diabetes?")
+    st.markdown(
+        """
+        Diabetes is a chronic condition that occurs when one's body cannot effectively
+        regulate elevated **glucose** (blood sugar) levels due to insulin deficiency or insulin 
+        resistance ([NIDDK](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes)).
+        Glucose is critical for one's body to function, serving as the fuel for cells to function and is commonly
+        ingested through carbohydrates in food and also produced by an indivdiual's liver 
+        ([NIDDK](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes)).
+        To actually enable cells to activate and use glucose, the pancreas produces a hormone called **insulin**
+        when blood glucose levels rise, functioning as the signal that triggers cells to ingest glucose
+        ([CDC](https://www.cdc.gov/diabetes/about/)). However, insufficient or the complete lack of 
+        insulin production can lead to constantly elevated glucose levels, which can severely 
+        damage one's organs and impact an individual's quality of life ([CDC](https://www.cdc.gov/diabetes/about/)). 
+        This phenonemon is commonly known as **diabetes mellitus**, which is the most common form of diabetes. There are
+        also different types of diabetes, including **type 1**, **type 2**, and **gestational diabetes**.
+        """
+    )
+
+    st.subheader("Main types")
+    type1, type2, gestational = st.columns(3)
+    with type1:
+        st.markdown("**Type 1**")
+        st.write("The body makes little or no insulin because the immune system attacks insulin-producing cells. This is usually diagnosed in children and young adults.")
+    with type2:
+        st.markdown("**Type 2**")
+        st.write("The body does not use insulin well and may not make enough to keep blood sugar in a healthy range. This is the most common type of diabetes, often linked to lifestyle and genetics.")
+    with gestational:
+        st.markdown("**Gestational**")
+        st.write("Diabetes diagnosed during pregnancy. It often goes away after birth, but can affect future risk.")
+
+    st.subheader("Why this dashboard tracks it")
+    left, right = st.columns(2)
+    with left:
+        st.markdown(
+            dedent(
+                """\
+                **Blood sugar over time**
+
+                The dashboard shows HbA1c and glucose results across the patient timeline.
+                These measures describe different aspects of blood sugar and should be
+                read in context with a care team."""
+            )
+        )
+    with right:
+        st.markdown(
+            dedent(
+                """\
+                **Related health conditions**
+
+                Over time, diabetes can increase the risk of problems affecting the
+                heart, kidneys, eyes, and nerves. The dashboard highlights related
+                conditions recorded in the dataset. ([NIDDK](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes))"""
+            )
+        )
+
+    st.info(
+        dedent(
+            """\
+            This dashboard uses a synthetic Synthea cohort for demonstration. Its
+            records are not real patient data, and its results are not clinical advice."""
+        )
+    )
+
+    st.markdown("#### Sources")
+    st.markdown(
+        "- [CDC: Diabetes Basics](https://www.cdc.gov/diabetes/about/)\n"
+        "- [NIDDK: What Is Diabetes?](https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/)"
+    )
+
 
 def attention_table(f):
     out = f.copy()
@@ -765,7 +836,7 @@ def main():
     st.sidebar.title("Diabetes dashboard")
     page = st.sidebar.radio(
         "View",
-        ["My dashboard", "Cohort overview", "Treatment and complications", "Data quality"],
+        ["My dashboard", "About diabetes", "Cohort overview", "Treatment and complications", "Data quality"],
     )
 
     filtered = summary
@@ -781,6 +852,8 @@ def main():
 
     if page == "My dashboard":
         patient_page(tables)
+    elif page == "About diabetes":
+        about_diabetes_page()
     elif page == "Cohort overview":
         overview_page(filtered)
     elif page == "Treatment and complications":
