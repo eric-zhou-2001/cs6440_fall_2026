@@ -293,11 +293,11 @@ def hba1c_explanation(row, h):
         prior = earlier.iloc[-1]
         change = value - prior["value"]
         if abs(change) < 0.2:
-            lines.append(f"**Compared with a year ago.** About the same as {prior['value']:.1f}% on {fmt_date(prior['measured_at'])}.")
+            lines.append(f"**Compared with the previous result.** About the same as {prior['value']:.1f}% on {fmt_date(prior['measured_at'])}.")
         else:
             direction = "higher" if change > 0 else "lower"
             lines.append(
-                f"**Compared with a year ago.** {abs(change):.1f} points {direction} than "
+                f"**Compared with the previous result.** {abs(change):.1f} points {direction} than "
                 f"{prior['value']:.1f}% on {fmt_date(prior['measured_at'])}."
             )
     trend = row["hba1c_trend"]
@@ -444,6 +444,14 @@ def patient_page(tables):
             st.info("No HbA1c results in this time range. Try a longer range.")
         else:
             show(chart)
+            st.caption(
+                "Each marker represents a recorded synthetic "
+                "HbA1c observation. Lines connect available "
+                "measurements and do not represent measurements "
+                "taken between visits. Repeated identical values "
+                "may reflect limitations of the synthetic data, "
+                "rather than actual blood sugar stability."
+            )
     with right:
         st.markdown("#### What this means")
         for line in hba1c_explanation(row, h):
