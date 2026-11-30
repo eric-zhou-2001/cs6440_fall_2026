@@ -234,24 +234,60 @@ def hba1c_explanation(row, h):
     value = last["value"]
     when = fmt_date(last["measured_at"])
     lines = [
-        "**What this test shows.** [HbA1c](?view=about-diabetes) reflects your average blood sugar over roughly the last 2 to 3 months. "
-        "Many adults with [diabetes](?view=about-diabetes) aim for under 7%, but your care team may set a different goal for you."
-    ]
+    "**What this test shows.** "
+    "[HbA1c](?view=about-diabetes) measures your "
+    "average blood sugar over the past 2 to 3 months. "
+    "An HbA1c below 7% is a common goal for many "
+    "nonpregnant adults with diabetes. "
+    "Your personal goal may be different.",
+
+    "Sources: "
+    "[NIDDK](https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test) "
+    "| [ADA Standards of Care 2026](https://doi.org/10.2337/dc26-s006)"
+]
     if value < 4:
         lines.append(
-            f"**Your latest result** was {value:.1f}% on {when}. That is lower than what is usually seen in people. "
-            "In this synthetic dataset, values this low come from how the data was generated, not from a real health "
-            "signal (see Data quality)."
+            f"**Your latest result** was {value:.1f}% on {when}. "
+            "**Unusually low.** This value may reflect limitations "
+            "of the synthetic dataset rather than actual blood "
+            "sugar control (see Data quality)."
         )
-    elif value < 7:
-        lines.append(f"**Your latest result** was {value:.1f}% on {when}. That is under 7%, which fits the common goal.")
-    elif value < 8:
-        lines.append(f"**Your latest result** was {value:.1f}% on {when}. That is a little above the common goal of 7%.")
-    elif value < 9:
-        lines.append(f"**Your latest result** was {value:.1f}% on {when}. That is well above the common goal of 7%.")
-    else:
-        lines.append(f"**Your latest result** was {value:.1f}% on {when}. That is high, and worth discussing soon with your care team.")
 
+    elif value < 7:
+        lines.append(
+            f"**Your latest result** was {value:.1f}% on {when}. "
+            "**Within common target.** This result meets the "
+            "recommended HbA1c goal of below 7% for many "
+            "nonpregnant adults with diabetes. Individual goals "
+            "may vary."
+        )
+
+    elif value < 8:
+        lines.append(
+            f"**Your latest result** was {value:.1f}% on {when}. "
+            "**Above common target.** This result is at or above "
+            "the recommended HbA1c goal of 7%. However, a higher "
+            "target may be appropriate depending on your "
+            "individual health circumstances."
+        )
+
+    elif value < 9:
+        lines.append(
+            f"**Your latest result** was {value:.1f}% on {when}. "
+            "**High.** This result is above the common HbA1c "
+            "target for adults with diabetes. Discuss your blood "
+            "sugar management and individual goals with "
+            "your care team."
+        )
+
+    else:
+        lines.append(
+            f"**Your latest result** was {value:.1f}% on {when}. "
+            "**Very high.** This result indicates elevated "
+            "average blood sugar levels over the past few months. "
+            "Discuss your diabetes management plan with "
+            "your care team."
+        )
     earlier = h[h["measured_at"] <= last["measured_at"] - pd.Timedelta(days=330)]
     if not earlier.empty:
         prior = earlier.iloc[-1]
