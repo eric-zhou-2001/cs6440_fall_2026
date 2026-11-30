@@ -195,7 +195,7 @@ def glucose_chart(g, start):
 
     fig = go.Figure()
     fig.add_hrect(y0=70, y1=180, fillcolor=GOOD, opacity=0.10, line_width=0, layer="below")
-    fig.add_annotation(x=0.995, xref="paper", y=125, text="Common range: 70 to 180", showarrow=False,
+    fig.add_annotation(x=0.995, xref="paper", y=125, text="Reference range: 70 to 180", showarrow=False,
                        xanchor="right", font=dict(size=11, color=INK2))
     fig.add_trace(go.Scatter(
         x=visible["measured_at"], y=visible["value"], mode="lines",
@@ -293,11 +293,11 @@ def hba1c_explanation(row, h):
         prior = earlier.iloc[-1]
         change = value - prior["value"]
         if abs(change) < 0.2:
-            lines.append(f"**Compared with the previous result.** About the same as {prior['value']:.1f}% on {fmt_date(prior['measured_at'])}.")
+            lines.append(f"**Compared with an earlier result.** About the same as {prior['value']:.1f}% on {fmt_date(prior['measured_at'])}.")
         else:
             direction = "higher" if change > 0 else "lower"
             lines.append(
-                f"**Compared with the previous result.** {abs(change):.1f} points {direction} than "
+                f"**Compared with an earlier result.** {abs(change):.1f} points {direction} than "
                 f"{prior['value']:.1f}% on {fmt_date(prior['measured_at'])}."
             )
     trend = row["hba1c_trend"]
@@ -310,17 +310,53 @@ def hba1c_explanation(row, h):
 
 def glucose_explanation(row, g):
     lines = [
-        "**What this test shows.** A glucose reading is a snapshot of the sugar in your blood at that moment. "
-        "It changes with meals, activity, and medicine, so one reading matters less than the pattern. "
-        "A commonly used range is 70 to 180 mg/dL."
+        "**What this test shows.** A glucose reading measures "
+        "the amount of sugar in your blood at the time of testing. "
+        "Blood sugar levels can change with meals, physical "
+        "activity, and medication. Both individual readings "
+        "and long-term patterns provide important information "
+        "about diabetes management.",
+
+        "**Understanding your results.** This dashboard uses "
+        "70 to 180 mg/dL as a reference range, based on common "
+        "continuous glucose monitoring targets. "
+        "Individual glucose goals may vary depending on meal "
+        "timing and personal health circumstances.",
+
+        "- **Low:** Below 70 mg/dL. Low blood sugar "
+        "(hypoglycemia) may require immediate attention.\n"
+        "- **Within reference range:** 70 to 180 mg/dL.\n"
+        "- **High:** Above 180 mg/dL. This is above the "
+        "dashboard's reference range."
     ]
+
     if row["n_glucose_12m"] == 0:
-        lines.append("**Last 12 months.** There are no glucose readings in the last 12 months.")
+        lines.append(
+            "**Last 12 months.** No glucose readings "
+            "are recorded during this period."
+        )
     else:
         lines.append(
-            f"**Last 12 months.** {row['pct_glucose_in_range_12m']:.0f}% of {int(row['n_glucose_12m'])} readings were in range "
-            f"(average {row['mean_glucose_12m']:.0f} mg/dL), and {row['pct_glucose_low_12m']:.0f}% were below 70."
+            f"**Last 12 months.** "
+            f"{row['pct_glucose_in_range_12m']:.0f}% of "
+            f"{int(row['n_glucose_12m'])} recorded glucose "
+            "readings were within the reference range "
+            f"(average {row['mean_glucose_12m']:.0f} mg/dL), "
+            f"and {row['pct_glucose_low_12m']:.0f}% "
+            "were low (below 70 mg/dL)."
         )
+
+    lines.append(
+        "The percentage of recorded readings within range "
+        "is not equivalent to continuous glucose monitoring "
+        "time in range."
+    )
+
+    lines.append(
+        "Source: [ADA Standards of Care in Diabetes 2026]"
+        "(https://doi.org/10.2337/dc26-s006)."
+    )
+
     return lines
 
 
@@ -328,36 +364,101 @@ def care_checklist(row):
     items = []
     months = row["months_since_hba1c"]
     if pd.isna(months):
-        items.append(("warn", "No HbA1c test on record."))
+        items.append((
+            "warn",
+            "No HbA1c test is recorded in your health record."
+        ))
+
     elif months <= 6:
-        items.append(("ok", f"HbA1c checked {months:.0f} months ago (at least twice a year is typical)."))
+        items.append((
+            "ok",
+            f"HbA1c was checked {months:.0f} months ago. "
+            "Testing at least twice a year is generally recommended, "
+            "with more frequent testing when treatment changes "
+            "or blood sugar goals are not met."
+        ))
+
     else:
-        items.append(("warn", f"Last HbA1c was {months:.0f} months ago, so a new test may be due."))
+        items.append((
+            "warn",
+            f"Your last HbA1c test was {months:.0f} months ago. "
+            "Discuss whether another test is due with your care team."
+        ))
 
     if pd.notna(row["latest_hba1c"]):
         if row["latest_hba1c"] < 4:
-            items.append(("info", "Latest HbA1c is unusually low (see Data quality)."))
+            items.append((
+                "info",
+                "Latest HbA1c is unusually low and may reflect "
+                "limitations of the synthetic dataset "
+                "(see Data quality)."
+            ))
+
         elif row["latest_hba1c"] < 7:
-            items.append(("ok", "Latest HbA1c is under the common 7% goal."))
+            items.append((
+                "ok",
+                "Latest HbA1c is within the common treatment "
+                "target of below 7%. Individual goals may vary."
+            ))
+
         else:
-            items.append(("warn", f"Latest HbA1c ({row['latest_hba1c']:.1f}%) is above the common 7% goal."))
+            items.append((
+                "warn",
+                f"Latest HbA1c ({row['latest_hba1c']:.1f}%) "
+                "is at or above the common treatment target of 7%. "
+                "Discuss your individual goal with your care team."
+            ))
 
     if row["n_glucose_12m"] > 0:
-        if row["pct_glucose_in_range_12m"] >= 70:
-            items.append(("ok", f"{row['pct_glucose_in_range_12m']:.0f}% of glucose readings in the last year were in range."))
-        else:
-            items.append(("warn", f"Only {row['pct_glucose_in_range_12m']:.0f}% of glucose readings in the last year were in range."))
+        items.append((
+            "info",
+            f"{row['pct_glucose_in_range_12m']:.0f}% of recorded "
+            "glucose readings in the last year were within "
+            "the 70–180 mg/dL reference range."
+        ))
+
+        if row["pct_glucose_low_12m"] > 0:
+            items.append((
+                "warn",
+                "Low blood sugar readings (below 70 mg/dL) "
+                "were recorded. Discuss these results "
+                "with your care team."
+            ))
     else:
-        items.append(("info", "No glucose readings in the last 12 months."))
+        items.append((
+            "info",
+            "No glucose readings were recorded "
+            "in the last 12 months."
+        ))
 
     if 40 <= row["age"] <= 75:
         if row["on_statin"]:
-            items.append(("ok", "On a cholesterol-lowering statin, which is commonly advised for adults 40 to 75 with diabetes."))
+            items.append((
+                "ok",
+                "A cholesterol-lowering statin is listed among "
+                "your active medications. Statins are generally "
+                "recommended for adults aged 40 to 75 with "
+                "diabetes to reduce cardiovascular risk."
+            ))
         else:
-            items.append(("warn", "No active statin on the medicine list (commonly advised for adults 40 to 75 with diabetes)."))
+            items.append((
+                "info",
+                "No active statin is recorded in your medication "
+                "list. Statins are generally recommended for "
+                "adults aged 40 to 75 with diabetes. Discuss "
+                "whether this treatment is appropriate for you "
+                "with your care team."
+            ))
 
     if row["has_high_blood_pressure"] and not row["on_bp_med"]:
-        items.append(("warn", "High blood pressure is listed, but no active blood pressure medicine."))
+        items.append((
+            "info",
+            "High blood pressure is listed in your health "
+            "record, but no active blood pressure medication "
+            "is recorded. Discuss your blood pressure "
+            "management with your care team."
+        ))
+
     return items
 
 
