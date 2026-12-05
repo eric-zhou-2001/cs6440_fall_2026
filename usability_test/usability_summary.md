@@ -1,9 +1,20 @@
 # Diabetes Dashboard: Usability Test Summary
 ## Overview
 
-Two participants tested the dashboard. Each person completed five tasks, answered questions to check their understanding, and gave written feedback. Out of ten task attempts, nine were completed without help, and one needed a hint. Both participants liked the charts and layout, but they had trouble searching for patients. 
-The unusually low result was difficult to understand, with ease scores of 2 and 3 out of 7. Neither participant could fully explain the hollow grey dot. Other feedback included confusing medical terms, a need for clearer explanations, and more information specific to each patient. 
-We should first improve patient search and the explanations for unusual results. Then, we should make result dates more noticeable and medical easier to understand. Since only tow people participated, these are early findings. 
+Two participants tested the dashboard. Each person completed five tasks, answered questions to check their understanding and gave written feedback. Since only two people participated, these are early findings.
+
+**What went well**
+- Nine of ten task attempts were completed without help, and one needed a hint.
+- Both participants liked the charts and layout.
+
+**What was difficult**
+- Both participants had trouble searching for patients.
+- The unusually low result was difficult to understand, with ease scores of 2 and 3 out of 7. Neither participant could fully explain the hollow grey dot.
+- Other feedback included confusing medical terms, a need for clearer explanations, and more information specific to each patient.
+
+**Next steps**
+1. Improve patient search and the explanations for unusual results.
+2. Make result dates more noticeable and medical terms easier to understand.
 
 ## 1. Task Performance
 
